@@ -69,3 +69,11 @@ function snapScreen(dev){
   img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
 }
 document.getElementById("scrBack").onclick=closeScreen;
+// newcomers right-click everywhere (twice, on the menu itself): never show the browser's menu.
+// A right-click on an open menu's item picks it, like Windows; anywhere else it just closes the menu
+document.addEventListener("contextmenu",e=>{ if(e.defaultPrevented) return;
+  if(e.target.closest("input,textarea")) return;     // keep Paste in text fields
+  e.preventDefault();
+  const item=e.target.closest(".ow-ctx button");
+  if(item){ if(!item.disabled) item.click(); return; }
+  scrBody.querySelectorAll(".ow-ctx").forEach(m=>m.remove()); });

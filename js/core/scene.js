@@ -7,6 +7,7 @@ try{ renderer=new T.WebGLRenderer({antialias:!LOW||(window.devicePixelRatio||1)<
 catch(e){ throw new Error("WebGL isn't available in this browser. Try Chrome or Safari, or turn off battery/data saver."); }
 renderer.domElement.addEventListener("webglcontextlost",ev=>{ ev.preventDefault(); if(window.__showLoadError) window.__showLoadError("The phone ran out of graphics memory. Close other tabs and reload."); },false);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,LOW?1.5:2));
+renderer.debug.checkShaderErrors=false;                                 // reading every shader's log makes the start wait for each compile in turn
 renderer.outputEncoding=T.sRGBEncoding; renderer.toneMapping=T.ACESFilmicToneMapping; renderer.toneMappingExposure=1.1;
 renderer.shadowMap.enabled=true; renderer.shadowMap.type=T.PCFSoftShadowMap; renderer.setClearColor(0,0);
 vp.prepend(renderer.domElement);

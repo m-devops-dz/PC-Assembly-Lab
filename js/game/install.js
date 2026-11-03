@@ -204,7 +204,7 @@ function inStepCard(){ if(IN.step>=IN_STEPS.length) return;
   document.getElementById("scTitle").textContent=inStepT(inCur()); document.getElementById("scText").textContent=inStepD(inCur());
   const was=stepCard.hidden; stepCard.hidden=false; if(was){ scErr.hidden=true; scWait(cardForced()?readMs(inStepD(inCur())):0); } }
 // a scenario reloads the page, the way a troubleshooting case does: every one starts from a clean PC
-function inGo(id){ IN.sc=id; persist(); location.reload(); }
+function inGo(id){ IN.sc=id; persist(); reloadNow(); }
 // the end of a scenario: congratulations, time and mistakes, OK (the list in the sidebar has the others)
 function inScDone(){ S.end=performance.now(); if(!IN.done.includes(IN.sc)) IN.done.push(IN.sc); persist(); renderIN();
   inCard(t("in_sc_"+IN.sc),t("in_congrats"),inT("in_doneP_"+IN.sc)+"\n"+t("in_doneStats",{t:fmtTime(S.end-S.start),m:S.mistakes}),{cls:"good"}); }

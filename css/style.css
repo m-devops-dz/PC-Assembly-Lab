@@ -431,6 +431,11 @@ body.fs-open .fs-panel{ background:var(--err); color:#fff; box-shadow:0 0 0 3px 
 
 /* classroom (js/game/classroom.js): the page served by the teacher's PC */
 .cl-cover{ position:fixed; z-index:200; background:rgba(10,20,22,.72); }
+/* the mode picker at the start of a session (ui.js modeAsk) */
+.mp-list{ display:grid; gap:10px; margin-top:6px; }
+.mp-btn{ display:grid; gap:3px; padding:14px 16px; border:1px solid var(--line); border-radius:12px; background:transparent; color:inherit; font:inherit; text-align:start; cursor:pointer; }
+.mp-btn b{ font-size:17px; } .mp-btn span{ opacity:.8; font-size:14px; }
+.mp-btn:hover, .mp-btn:focus-visible{ border-color:var(--gold); background:rgba(232,179,58,.12); }
 .cl-form{ display:grid; gap:12px; }
 .cl-form label{ display:grid; gap:4px; font-weight:600; }
 .cl-form input{ font:inherit; font-size:17px; padding:10px 12px; border:2px solid var(--line); border-radius:10px; background:var(--paper); color:var(--ink); }

@@ -152,9 +152,20 @@ function renderModeMenu(){ modeBtn.innerHTML=`<span>${t("mode_"+appMode)}</span>
   modePop.querySelectorAll("[data-mode]").forEach(b=>{ b.textContent=t("mode_"+b.dataset.mode); b.setAttribute("aria-current",b.dataset.mode===appMode); }); }
 function openModeMenu(open){ modePop.hidden=!open; modeBtn.setAttribute("aria-expanded",open); }
 modeBtn.onclick=e=>{ e.stopPropagation(); openModeMenu(modePop.hidden); };
-modePop.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{ openModeMenu(false); if(b.dataset.mode===appMode) return; appMode=b.dataset.mode; persist();
+// a mode or challenge change reloads the page: say so at once (the 3D scene takes a few seconds to build again)
+function reloadNow(){ clCover("pageLoad",`<h2>${t("loading")}</h2>`).hidden=false; setTimeout(()=>location.reload(),30); }
+function switchMode(m){ if(m===appMode) return; appMode=m; persist();
   try{ sessionStorage.setItem("pclabList","1"); }catch(e){}                // phones open the new mode on its list (sheetOnStart)
-  location.reload(); });
+  reloadNow(); }
+modePop.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{ openModeMenu(false); switchMode(b.dataset.mode); });
+// a new session starts on a mode picker, not straight in build mode (the classroom: the teacher picks the mode)
+function modeAsk(){
+  if(saved.mode||CL.on) return;
+  const el=clCover("modeAsk",`<h2>${t("mp_title")}</h2><p class="sc-text">${t("mp_text")}</p><div class="mp-list">${["build","install","trouble"].map(m=>
+    `<button class="mp-btn" data-m="${m}"><b>${t("mode_"+m)}</b><span>${t("mp_"+m)}</span></button>`).join("")}</div>`);
+  el.hidden=false;
+  el.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{ if(b.dataset.m==="build"){ el.hidden=true; persist(); } else switchMode(b.dataset.m); });
+}
 document.addEventListener("click",e=>{ if(!modePop.hidden&&!modePop.contains(e.target)) openModeMenu(false); });
 document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&!modePop.hidden){ openModeMenu(false); modeBtn.focus(); } });
 document.getElementById("langBtn").onclick=()=>{ lang=lang==="en"?"ar":"en"; persist(); applyLang(); };

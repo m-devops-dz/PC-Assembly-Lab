@@ -70,10 +70,10 @@ function owStartMenu(){
       ${L("open",OS_ICON.files,"ow_explorer")}${L("no",SM_ICON.calc,"sm_calc",1)}${L("no",SM_ICON.paint,"sm_paint",1)}${L("no",SM_ICON.note,"sm_note",1)}${L("set",SM_ICON.set,"wu_set",0,owPt(owSetNext()))}
       <span class="sm-gap"></span>${L("no",SM_ICON.all,"sm_all")}
       <label class="sm-find"><input placeholder="${t("sm_find")}" aria-label="${t("sm_find")}" readonly>${SM_ICON.find}</label></div>
-    <div class="sm-r"><b class="sm-user" aria-hidden="true">${(user||"?").trim().charAt(0).toUpperCase()}</b><p>${user}</p>
+    <div class="sm-r"><b class="sm-user" aria-hidden="true">${(user||"?").trim().charAt(0).toUpperCase()}</b><p>${user}</p><div class="sm-rl">
       ${R("no","sm_docs")}${R("no","sm_pics")}${R("no","sm_music")}<hr>${R("no","sm_recent",1)}${R("open","fl_pc")}<hr>
-      ${R("set","wu_set",0,owPt(owSetNext()))}${R("no","sm_cp",1)}${R("no","sm_dev")}${R("no","sm_def")}${R("no","sm_help")}${R("no","sm_run")}
-      <span class="sm-gap"></span><div class="sm-pwr"><button data-o="shutdown" class="${owPt(owOffOnly()).trim()}">${t("ow_shutdown")}</button>${restart?`<button data-o="pwrMore" aria-label="${t("pc_restart")}">›</button>`:""}</div>
+      ${R("set","wu_set",0,owPt(owSetNext()))}${R("no","sm_cp",1)}${R("no","sm_dev")}${R("no","sm_def")}${R("no","sm_help")}${R("no","sm_run")}</div>
+      <div class="sm-pwr"><button data-o="shutdown" class="${owPt(owOffOnly()).trim()}">${t("ow_shutdown")}</button>${restart?`<button data-o="pwrMore" aria-label="${t("pc_restart")}">›</button>`:""}</div>
       ${OW.pwr&&restart?`<div class="sm-sub" role="menu"><button data-o="restart">${t("pc_restart")}</button><button data-o="shutdown">${t("ow_shutdown")}</button></div>`:""}</div></div>`;
 }
 // right-click Start (Win+X): Windows 11's power-user menu. Disk Management (the split challenge), Settings, File Explorer
