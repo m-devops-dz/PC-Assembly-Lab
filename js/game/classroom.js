@@ -68,7 +68,7 @@ function clGo(){
 
 // the teacher's settings, on connect and after every change
 function clApply(st){
-  CL.st=st;
+  CL.st=st; needDraw=true;                                               // the teacher's settings can change the 3D view (glow, step)
   if(st.app&&window.APP_VERSION&&st.app!==APP_VERSION&&clLoad("pclabVer")!==st.app){ clSave("pclabVer",st.app); if(clReload()) return; }   // the app was updated: load the new copy (once)
   if(!CL.me.session){ CL.me.session=st.session; clSave("pclabStudent",CL.me); }
   if(CL.me.session!==st.session||(st.resets&&st.resets[CL.me.id])){ clReset(); return; }

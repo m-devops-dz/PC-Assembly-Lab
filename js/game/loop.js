@@ -1,5 +1,23 @@
 /* ---------------- loop ---------------- */
-function resize(){ const w=vp.clientWidth,h=vp.clientHeight; if(!w||!h) return; renderer.setSize(w,h,false); camera.aspect=w/h; camera.fov=w<600?50:36; camera.updateProjectionMatrix(); }
+// Drawing the scene is the costly part; with SOFT_GL (scene.js) the CPU does it, about a core-second per frame on a school
+// PC. Every frame while something moves (input in the last 1.5 s, a tween, a part in hand, S.busy, the camera gliding);
+// otherwise only when needed. The game logic below still runs 10 times a second in between, without drawing.
+//  - a graphics card: 10 fps when still (the glows pulse), 30 fps while powered (fans turn), 4 fps under a screen page
+//  - SOFT_GL: when still, a frame only when something asks for one (needDraw: any setTimeout callback, see helpers.js;
+//    a resize, a photo loaded, the teacher's settings), plus one every 10 s in case; the glows stay lit instead of pulsing. While moving it draws at 60%
+//    resolution (DRAW_PR_MOVING), then one sharp frame once it stops
+let lastInput=0, lastDraw=-1e9, lastTick=-1e9, wasMoving=false;
+const poke=()=>{ lastInput=performance.now(); };
+["pointerdown","pointermove","wheel","keydown","touchstart"].forEach(n=>window.addEventListener(n,poke,{capture:true,passive:true}));
+const DRAW_PR_MOVING=.6;
+const isMoving=now=>tweens.length>0||!!S.held||S.busy||now-lastInput<1500;
+function frameGap(moving){                                               // ms between drawn frames
+  if(moving) return 0;
+  if(SOFT_GL) return 10000;                                                // just in case something changed without asking
+  if(SCR.dev) return 250;                                                  // a screen page covers the view
+  return S.powered?33:100;
+}
+function resize(){ needDraw=true; const w=vp.clientWidth,h=vp.clientHeight; if(!w||!h) return; renderer.setSize(w,h,false); camera.aspect=w/h; camera.fov=w<600?50:36; camera.updateProjectionMatrix(); }
 new ResizeObserver(resize).observe(vp); resize();
 const glow=new T.Color(0xffc400), black=new T.Color(0);
 function setGlow(mat,on,pulse){
@@ -17,9 +35,16 @@ const dropTargetMesh=new T.Mesh(dropTargetGeo,targetMat); dropTargetMesh.positio
 function placeRing(x,z){ boardRoot.updateMatrixWorld(true); const p=boardRoot.worldToLocal(V3(x,0,z)); dropTargetMesh.position.set(p.x,.48,p.z); }
 let lastT=performance.now();
 function frame(now){
+  requestAnimationFrame(frame);
+  const moving=isMoving(now);
+  if(wasMoving&&!moving) needDraw=true;                                   // stopped: one frame at full resolution
+  wasMoving=moving;
+  const draw=needDraw||now-lastDraw>=frameGap(moving)-4;                  // -4: frame times jitter; don't skip one that's due
+  if(!draw&&now-lastTick<100) return;
+  lastTick=now;
   const dt=Math.min(.05,(now-lastT)/1000); lastT=now;
   for(let i=tweens.length-1;i>=0;i--){ const tw=tweens[i]; const k=Math.min(1,(now-tw.s)/tw.dur); tw.fn(tw.ease(k)); if(k>=1){ tweens.splice(i,1); tw.done&&tw.done(); } }
-  const pulse=.5+.5*Math.sin(now/450), st=S.step;
+  const pulse=SOFT_GL?1:.5+.5*Math.sin(now/450), st=S.step;
   setGlow(leverMat,st===ST.leverUp||st===ST.leverDown,pulse);
   const showTri=S.hints&&(st===ST.takeCpu||st===ST.placeCpu);
   setGlow(markerMat,showTri,pulse);
@@ -82,9 +107,13 @@ function frame(now){
   if(S.powered) gpuFans.forEach(r=>r.rotation.z-=dt*9);
   if(S.start&&!S.end&&now-(frame.last||0)>500){ frame.last=now; document.getElementById("timer").textContent=fmtTime(now-S.start); updateStepMark(); }
   updateHints(now); updateFanAsk(); updateRamGuides(); psuInspectFrame(now); updateTable(now); tsFrame(now); inFrame(now); updateCaseRgb(now,dt); updateDeskRgb(dt); updateMouseLed();
-  controls.update(); renderer.render(scene,camera);
+  if(controls.update()) poke();                                           // still gliding after a drag (damping): keep drawing
+  if(!draw) return;
+  needDraw=false; lastDraw=now;
+  const pr=SOFT_GL&&moving?DRAW_PR_MOVING:DRAW_PR;
+  if(renderer.getPixelRatio()!==pr) renderer.setPixelRatio(pr);
+  renderer.render(scene,camera);
   if(!window.__sceneReady){ window.__sceneReady=true; const lm=document.getElementById("loadMsg"); if(lm&&!lm.classList.contains("err")) lm.style.display="none"; }
-  requestAnimationFrame(frame);
 }
 applyLang(); setStep(0); if(TS.on) tsStart(); if(IN.on) inStart(); sheetOnStart(); clStart(); modeAsk();
 (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(drawThumbs);

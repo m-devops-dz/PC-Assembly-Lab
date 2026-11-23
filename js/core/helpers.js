@@ -15,6 +15,12 @@ function canvasTex(w,h,draw){
 const easeInOut=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2, easeOut=k=>1-Math.pow(1-k,3);
 const tweens=[];
 function tween(dur,fn,done,ease=easeInOut){ tweens.push({s:performance.now(),dur,fn,done,ease}); }
+// loop.js draws only when needed. Much of what changes the 3D view runs from a timer (power-on, fault cases, screens), so
+// every setTimeout callback asks for one frame. setInterval is left alone: the countdowns tick every second and change
+// only the page, not the 3D view
+let needDraw=true;
+{ const st=window.setTimeout.bind(window);
+  window.setTimeout=(f,ms,...a)=>typeof f!=="function"?st(f,ms,...a):st((...b)=>{ try{ return f(...b); } finally{ needDraw=true; } },ms,...a); }
 function animTo(obj,prop,to,dur,done,ease){ const from=obj[prop]; tween(dur,k=>{ obj[prop]=from+(to-from)*k; },done,ease); }
 function roundRect(g,x,y,w,h,r){ g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); }
 function brushed(g,W,H,base,seed,n){ g.fillStyle=base; g.fillRect(0,0,W,H); const R=rng(seed); for(let i=0;i<n;i++){ const y=R()*H; g.strokeStyle=R()<.5?"rgba(255,255,255,.07)":"rgba(0,0,0,.09)"; g.lineWidth=1; g.beginPath(); g.moveTo(R()*W,y); g.lineTo(R()*W,y+R()*2-1); g.stroke(); } }

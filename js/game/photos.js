@@ -11,6 +11,7 @@ let themeName="";
 
 function loadImg(src){ return new Promise((ok,err)=>{ const img=new Image(); img.onload=()=>ok(img); img.onerror=()=>err(new Error("image")); img.src=src; }); }
 function setSlotMap(slot,tex){
+  needDraw=true;                                                          // photos load asynchronously: show them (loop.js)
   PHOTO_SLOTS[slot].forEach(m=>{ const o=photoOrig.get(m); if(m.map!==o.map&&m.map!==tex) m.map.dispose();
     m.map=tex||o.map; m.color.set(tex?0xffffff:o.color); m.metalness=tex?Math.min(o.metalness,.25):o.metalness; m.roughness=tex?Math.max(o.roughness,.7):o.roughness; m.needsUpdate=true; });   // a photo already has its own lighting and reflections
 }

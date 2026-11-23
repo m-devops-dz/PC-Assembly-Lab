@@ -2,14 +2,21 @@
 const vp=document.getElementById("viewport");
 if(typeof THREE==="undefined") throw new Error("The three.js library didn't load. Check the internet connection and reload.");
 if(!THREE.OrbitControls) throw new Error("The camera controls didn't load. Check the internet connection and reload.");
+// No usable graphics driver (VMs, Remote Desktop, old school PCs, headless browsers): the browser draws on the CPU
+// instead, and every frame costs a lot. Then: no shadows, no antialiasing, pixel ratio 1, fewer frames (loop.js frameGap)
+const SOFT_GL=(()=>{ try{ const gl=document.createElement("canvas").getContext("webgl"); if(!gl) return false;
+  const ext=gl.getExtension("WEBGL_debug_renderer_info"), name=String(gl.getParameter(ext?ext.UNMASKED_RENDERER_WEBGL:gl.RENDERER));
+  const lose=gl.getExtension("WEBGL_lose_context"); if(lose) lose.loseContext();
+  return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name); }catch(e){ return false; } })();
 let renderer;
-try{ renderer=new T.WebGLRenderer({antialias:!LOW||(window.devicePixelRatio||1)<2,alpha:true,powerPreference:"default"}); }
+try{ renderer=new T.WebGLRenderer({antialias:!SOFT_GL&&(!LOW||(window.devicePixelRatio||1)<2),alpha:true,powerPreference:"default"}); }
 catch(e){ throw new Error("WebGL isn't available in this browser. Try Chrome or Safari, or turn off battery/data saver."); }
 renderer.domElement.addEventListener("webglcontextlost",ev=>{ ev.preventDefault(); if(window.__showLoadError) window.__showLoadError("The phone ran out of graphics memory. Close other tabs and reload."); },false);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,LOW?1.5:2));
+const DRAW_PR=SOFT_GL?1:Math.min(window.devicePixelRatio||1,LOW?1.5:2);  // loop.js lowers it while moving with SOFT_GL
+renderer.setPixelRatio(DRAW_PR);
 renderer.debug.checkShaderErrors=false;                                 // reading every shader's log makes the start wait for each compile in turn
 renderer.outputEncoding=T.sRGBEncoding; renderer.toneMapping=T.ACESFilmicToneMapping; renderer.toneMappingExposure=1.1;
-renderer.shadowMap.enabled=true; renderer.shadowMap.type=T.PCFSoftShadowMap; renderer.setClearColor(0,0);
+renderer.shadowMap.enabled=!SOFT_GL; renderer.shadowMap.type=T.PCFSoftShadowMap; renderer.setClearColor(0,0);
 vp.prepend(renderer.domElement);
 const scene=new T.Scene();
 const boardRoot=new T.Group(); scene.add(boardRoot);
