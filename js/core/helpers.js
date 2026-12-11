@@ -7,10 +7,13 @@ function rng(seed){ return function(){ seed|=0; seed=seed+0x6D2B79F5|0; let x=Ma
    the full-quality scene needs more graphics memory than many phone browsers allow. */
 const LOW=(window.matchMedia&&matchMedia("(pointer: coarse)").matches)||Math.min(screen.width,screen.height)<820;
 const TEX_Q=LOW?.5:1;
-function makeCanvas(w,h,draw){ const c=document.createElement("canvas"); c.width=w; c.height=h; draw(c.getContext("2d"),w,h); return c; }
+// Canvases that become WebGL textures stay in plain memory (willReadFrequently). Chrome would otherwise draw them on the
+// graphics card, and the first WebGL call would wait for all of it and read each one back (about 0.7 s at start-up)
+const CPU_2D={willReadFrequently:true};
+function makeCanvas(w,h,draw){ const c=document.createElement("canvas"); c.width=w; c.height=h; draw(c.getContext("2d",CPU_2D),w,h); return c; }
 function canvasTex(w,h,draw){
   const c=document.createElement("canvas"); c.width=Math.max(8,Math.round(w*TEX_Q)); c.height=Math.max(8,Math.round(h*TEX_Q));
-  const g=c.getContext("2d"); g.scale(c.width/w,c.height/h); draw(g,w,h);
+  const g=c.getContext("2d",CPU_2D); g.scale(c.width/w,c.height/h); draw(g,w,h);
   const tex=new T.CanvasTexture(c); tex.encoding=T.sRGBEncoding; tex.anisotropy=LOW?2:8; return tex; }
 const easeInOut=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2, easeOut=k=>1-Math.pow(1-k,3);
 const tweens=[];

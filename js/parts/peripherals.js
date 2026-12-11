@@ -102,7 +102,7 @@ let mouseLedMat=null;
   // also a roughness map, so the grip tape is matte and the white plastic has a soft sheen
   let rough=null;
   const skin=canvasTex(2048,1536,(g,W,H)=>{ const cw=g.canvas.width, ch=g.canvas.height, img=g.createImageData(cw,ch), px=img.data;
-    const rc=document.createElement("canvas"); rc.width=cw; rc.height=ch; const rg=rc.getContext("2d"), rimg=rg.createImageData(cw,ch), rp=rimg.data;
+    const rc=document.createElement("canvas"); rc.width=cw; rc.height=ch; const rg=rc.getContext("2d",CPU_2D), rimg=rg.createImageData(cw,ch), rp=rimg.data;
     const cols=[]; for(let c=0;c<cw;c++){ const a=Math.PI+2*Math.PI*(c+.5)/cw; cols.push([Math.cos(a),Math.sin(a),rad(a)]); }
     const dia=(p,q,P)=>{ const f1=((p+q)/P%1+1)%1, f2=((p-q)/P%1+1)%1; return (f1<.16||f2<.16)?[34,36,40]:[12,13,15]; };
     const RR=.35, XB=.48;                                                                  // pad corner radius, pad back edge

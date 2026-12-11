@@ -12,7 +12,7 @@ offline zip never get that line, so they run as before.
   GET  /api/students    the students, for the teacher's panel (this PC only)
   POST /api/state       the teacher's changes (this PC only); kept in classroom/state.json
 """
-import json, os, posixpath, re, socket, sys, threading, time, webbrowser
+import email.utils, gzip, json, os, posixpath, re, socket, sys, threading, time, webbrowser
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from urllib.parse import unquote
 
@@ -82,6 +82,19 @@ except (OSError, ValueError, AttributeError): pass
 STUDENTS = {}                                                  # id → the last progress report, plus "seen" and "first" (times), "ip"
 lock = threading.Condition()
 version = 0                                                    # goes up on every teacher change; /events waits on it
+
+# gzip: text files shrink to about a quarter (three.min.js 600 KB -> ~150 KB), so a class loading at once moves ~1.2 MB less
+# per PC. Each file is compressed once and kept in memory until it changes (mtime); images, fonts and zips are already compressed
+GZIP_EXT = (".js", ".css", ".html", ".json", ".svg", ".txt")
+gz_cache, gz_lock = {}, threading.Lock()
+def gz_file(fn, st):
+    key = (st.st_mtime_ns, st.st_size)
+    with gz_lock:
+        hit = gz_cache.get(fn)
+        if hit and hit[0] == key: return hit[1]
+    with open(fn, "rb") as f: body = gzip.compress(f.read(), 6)
+    with gz_lock: gz_cache[fn] = (key, body)
+    return body
 
 
 def lan_ips():
@@ -171,7 +184,28 @@ class Handler(SimpleHTTPRequestHandler):
             with lock: rows = [dict(s, online=now - s["seen"] < 15) for s in STUDENTS.values()]; st = json.loads(json.dumps(STATE))   # a copy: serialised outside the lock
             return self.send_json({"state": st, "students": rows, "urls": [f"http://{ip}:{PORT}" for ip in lan_ips()]})
         if not self.public(path): return self.send_error(404)
+        if self.gzip_ok() and path.lower().endswith(GZIP_EXT):
+            fn = self.translate_path(path)
+            if os.path.isfile(fn): return self.send_static_gz(fn)
         return super().do_GET()
+
+    def gzip_ok(self): return "gzip" in (self.headers.get("Accept-Encoding") or "").lower()
+
+    # like the static handler (Last-Modified, 304 when the browser's copy is current: warm reloads stay ~0.4 s), but gzipped
+    def send_static_gz(self, fn):
+        try: st = os.stat(fn); body = gz_file(fn, st)
+        except OSError: return self.send_error(404)
+        ims = self.headers.get("If-Modified-Since")
+        if ims:
+            try:
+                if int(st.st_mtime) <= email.utils.parsedate_to_datetime(ims).timestamp():
+                    self.send_response(304); self.send_header("Last-Modified", self.date_time_string(st.st_mtime))
+                    self.send_header("Vary", "Accept-Encoding"); self.end_headers(); return
+            except (TypeError, ValueError, IndexError, OverflowError): pass
+        self.send_response(200); self.send_header("Content-Type", self.guess_type(fn))
+        self.send_header("Content-Encoding", "gzip"); self.send_header("Vary", "Accept-Encoding")
+        self.send_header("Content-Length", str(len(body))); self.send_header("Last-Modified", self.date_time_string(st.st_mtime))
+        self.end_headers(); self.wfile.write(body)
 
     # what the static handler may serve: the app's own folders and files. The path is decoded and normalised first (as the
     # handler will do), so /%63lassroom/state.json, //classroom/… or /Classroom/… can't slip past; dot-files (.git) never
@@ -247,7 +281,8 @@ class Handler(SimpleHTTPRequestHandler):
         if inject:
             i = body.find(b"<script")
             body = body[:i] + INJECT + body[i:] if i >= 0 else body + INJECT
-        self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8"); self.send_header("Vary", "Accept-Encoding")
+        if self.gzip_ok(): body = gzip.compress(body, 6); self.send_header("Content-Encoding", "gzip")
         self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
 
     def send_page(self):

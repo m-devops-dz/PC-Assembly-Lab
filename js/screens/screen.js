@@ -58,7 +58,7 @@ function snapScreen(dev){
   if(performance.now()-t0>250) SNAP.on=false;                           // too slow on this device: this one still lands, no more after it
   const img=new Image();
   img.onload=()=>{
-    const cv=document.createElement("canvas"); cv.width=W; cv.height=H; const g=cv.getContext("2d");
+    const cv=document.createElement("canvas"); cv.width=W; cv.height=H; const g=cv.getContext("2d",CPU_2D);
     try{ g.drawImage(img,0,0); g.getImageData(0,0,1,1); }catch(e){ SNAP.on=false; return; }   // tainted: WebGL couldn't use it
     const tex=new T.CanvasTexture(cv); tex.encoding=T.sRGBEncoding; tex.anisotropy=LOW?2:8;
     // less glow than the stock pictures: these are bright pages and the screen is also lit by the room

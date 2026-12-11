@@ -60,7 +60,7 @@ const tableTag=new T.Sprite(new T.SpriteMaterial({map:tagTex,depthTest:false,dep
 tableTag.center.set(.5,0); tableTag.renderOrder=13; tableTag.visible=false; tableTag.raycast=()=>{}; scene.add(tableTag);
 let tagFor=null;
 function tagText(it){ return t(it.name)+(it.num?" #"+it.num:""); }
-function drawTag(it){ if(tagFor===it.id+lang) return; tagFor=it.id+lang; const g=tagCanvas.getContext("2d"), W=512, H=112, s=tagText(it);
+function drawTag(it){ if(tagFor===it.id+lang) return; tagFor=it.id+lang; const g=tagCanvas.getContext("2d",CPU_2D), W=512, H=112, s=tagText(it);
   g.clearRect(0,0,W,H); g.font=`700 52px ${lang==="ar"?"'IBM Plex Sans Arabic'":"'Barlow Semi Condensed'"}, Arial`; g.direction=lang==="ar"?"rtl":"ltr";
   const w=Math.min(W-8,g.measureText(s).width+64); g.fillStyle="rgba(14,20,26,.88)"; roundRect(g,(W-w)/2,6,w,H-22,40); g.fill();
   g.strokeStyle="#4ea1ff"; g.lineWidth=5; g.stroke(); g.fillStyle="#fff"; g.textAlign="center"; g.textBaseline="middle"; g.fillText(s,W/2,6+(H-22)/2+2,W-40);
