@@ -44,6 +44,7 @@ const restartS=()=>IN.cfg.trap?30:10;                                   // long 
 function wsLayoutOk(){ const pr=m2Prim(), free=m2Free(), plan=IN.plan;
   if(!plan||!m2Parts().some(p=>p.type==="System"&&!p.old)) return false;
   if(plan===1) return pr.length===1&&free<1;
+  if(plan===3) return pr.length>=2&&pr[0].gb>=WIN_MIN&&pr[0].gb<=WIN_MAX&&free+pr.slice(2).reduce((a,p)=>a+p.gb,0)>=LINUX_MIN;   // a partition made in the Linux space is fine: Linux's installer deletes it
   return pr.length===2&&pr[0].gb>=WIN_MIN&&pr[0].gb<=WIN_MAX&&(plan===2?free<1:free>=LINUX_MIN); }
 // the rows Setup lists: each drive's partitions, then its unallocated space
 function wsRows(){
@@ -129,11 +130,11 @@ function wsFreeHint(g){ if(g!==WS.hintN||!(IN.plan>=2&&m2Prim().length===1&&m2Fr
   WS.freeHint=true; renderScreen(); }
 // the teaching note under the window: what the selected row is; while the size row is open, what size to type
 function wsNote(){
-  const d=WS.dlg; if(d&&d.kind==="new") return `<p class="ws-note${d.err?" bad":""}">${d.err?"⚠ "+d.err+"<br>":"ⓘ "}${t("ws_sizeMax",{n:Math.floor(wsNewRoom()*1024)})}${IN.plan?" "+t("ws_sizeHelp"+IN.plan):""}</p>`;
+  const d=WS.dlg; if(d&&d.kind==="new") return `<p class="ws-note${d.err?" bad":""}">${d.err?"⚠ "+d.err+"<br>":"ⓘ "}${t("ws_sizeMax",{n:Math.floor(wsNewRoom()*1024)})}${IN.plan?" "+t("ws_sizeHelp"+IN.plan+(IN.plan===3&&m2Prim().length>=2?"L":"")):""}</p>`;
   if(wsFreeOn()) return `<p class="ws-note bad">⚠ ${t("ws_freeHint")}</p>`;
   const r=wsRow(WS.sel); if(!r) return "";
-  const pr=m2Prim(), k=r.usb?"in_ex_usb":r.data?"in_ex_data":r.old?"in_ex_old":r.unalloc&&r.drive!==WS.m2?"in_ex_sata":r.unalloc?(IN.plan===3&&pr.length===2?"in_ex_linux":"in_ex_free")
-    :r.type==="Primary"?(pr[0]&&r.id===pr[0].id?"in_ex_pri":"in_ex_files"):{System:"in_ex_sys",MSR:"in_ex_msr"}[r.type];
+  const pr=m2Prim(), k=r.usb?"in_ex_usb":r.data?"in_ex_data":r.old?"in_ex_old":r.unalloc&&r.drive!==WS.m2?"in_ex_sata":r.unalloc?(IN.plan===3&&pr.length>=2?"in_ex_linux":"in_ex_free")
+    :r.type==="Primary"?(pr[0]&&r.id===pr[0].id?"in_ex_pri":IN.plan===3&&pr[1]&&r.id!==pr[1].id?"in_ex_linuxPart":"in_ex_files"):{System:"in_ex_sys",MSR:"in_ex_msr"}[r.type];
   return `<p class="ws-note">ⓘ ${inT(k,{n:r.drive})}${k==="in_ex_files"&&r.raw?" "+t("in_ex_raw"):""}</p>`; }
 function wsDlg(){ const d=WS.dlg;
   const txt={delete:"ws_delWarn",format:"ws_fmtWarn",small:"ws_smallWarn"}[d.kind];
@@ -201,7 +202,7 @@ function wsNew(gb,force){
     if(plan===1) return hint("in_planOne");
     if(plan===2&&left>1) return hint("in_size2");
     if(plan===3&&left<LINUX_MIN) return hint("in_size3");
-  } else return hint("in_planFull");
+  } else if(plan!==3) return hint("in_planFull");                     // plan 3: more partitions in the Linux space are allowed
   const add=[];
   if(!m2Parts().some(p=>p.type==="System")) add.push({id:"n"+(++WS.pid),drive:WS.m2,gb:.0977,free:.0742,type:"System"},{id:"n"+(++WS.pid),drive:WS.m2,gb:.0156,free:.0156,type:"MSR"});
   const id="p"+(++WS.pid), first=!pr.length; add.push({id,drive:WS.m2,gb,free:gb-.1,type:"Primary",raw:!first});   // Windows formats its own; the others stay raw
@@ -218,6 +219,7 @@ function wsNext(){
   if(!inGate("diskInstall")) return;
   const pr=m2Prim();
   if(r.type==="Primary"&&pr[1]&&r.id===pr[1].id){ inCard(t("in_note"),t("in_bigPart_t"),t("in_bigPart",{g:gbFmt(r.gb),w:gbFmt(pr[0].gb)}),{cls:"info",wait:4}); return; }   // the files partition: Windows goes in the first one
+  if(r.type==="Primary"&&pr.slice(2).some(p=>p.id===r.id)){ inCard(t("in_note"),t("in_linuxNext_t"),t("in_linuxNext",{w:gbFmt(pr[0].gb)}),{cls:"info"}); return; }   // plan 3: the Linux space
   if(r.unalloc||r.type!=="Primary"){ WS.msg="ws_cant"; renderScreen(); return; }
   if(r.gb<WIN_MIN){ WS.msg="ws_tooSmall"; renderScreen(); return; }
   if(r.gb<WIN_REC){ WS.dlg={kind:"small",id:r.id}; renderScreen(); return; }
